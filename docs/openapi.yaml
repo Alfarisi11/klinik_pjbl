@@ -1,0 +1,30 @@
+openapi: 3.0.3
+info: {title: API Klinik / Puskesmas, version: "1.0.0"}
+servers: [{url: http://127.0.0.1:5000}]
+paths:
+  /api/v1/pasien:
+    get: {summary: Daftar pasien (q, page, per_page), responses: {"200": {description: OK}}}
+    post: {summary: Tambah pasien, responses: {"201": {description: Dibuat}, "400": {description: Input tidak valid}, "409": {description: No RM sudah ada}}}
+  /api/v1/pasien/{id}:
+    get: {summary: Detail pasien, responses: {"200": {description: OK}, "404": {description: Tidak ada}}}
+    put: {summary: Ubah pasien, responses: {"200": {description: OK}, "404": {description: Tidak ada}}}
+    delete: {summary: Hapus pasien, responses: {"204": {description: Terhapus}, "409": {description: Masih punya kunjungan}}}
+  /api/v1/pasien/{id}/riwayat:
+    get: {summary: Riwayat kunjungan pasien, responses: {"200": {description: OK}, "404": {description: Tidak ada}}}
+  /api/v1/dokter:
+    get: {summary: Daftar dokter, responses: {"200": {description: OK}}}
+    post: {summary: Tambah dokter, responses: {"201": {description: Dibuat}}}
+  /api/v1/obat:
+    get: {summary: Daftar obat, responses: {"200": {description: OK}}}
+    post: {summary: Tambah obat, responses: {"201": {description: Dibuat}}}
+  /api/v1/kunjungan:
+    get: {summary: Daftar kunjungan, responses: {"200": {description: OK}}}
+    post: {summary: "Daftar kunjungan + resep obat (TRANSAKSI)", responses: {"201": {description: Dibuat}, "409": {description: STOK_OBAT_HABIS (rollback)}}}
+  /api/v1/kunjungan/{id}:
+    get: {summary: Detail kunjungan + resep, responses: {"200": {description: OK}, "404": {description: Tidak ada}}}
+  /api/v1/kunjungan/{id}/selesai:
+    post: {summary: Selesaikan kunjungan + diagnosa, responses: {"200": {description: OK}, "409": {description: Sudah selesai}}}
+  /api/v1/laporan/jumlah-kunjungan:
+    get: {summary: "Jumlah kunjungan per pasien (mode=n1 untuk versi lambat)", responses: {"200": {description: OK}}}
+  /api/v1/auth/login:
+    post: {summary: Login petugas (bcrypt), responses: {"200": {description: OK}, "401": {description: Gagal}}}
