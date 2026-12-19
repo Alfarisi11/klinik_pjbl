@@ -24,3 +24,12 @@ python bench/benchmark.py "/api/v1/laporan/jumlah-kunjungan" sesudah
 mysql -u root -p < sql/04_index_before_after.sql       # simpan EXPLAIN sebelum/sesudah
 ```
 Dokumen: `docs/` (pembagian tugas, laporan, OpenAPI, kerangka slide, refleksi). Angka hasil uji harus diukur sendiri.
+
+## Tampilan web
+Setelah `python app.py`, buka **http://127.0.0.1:5000/** di browser. Halaman web (`static/index.html`) memakai API yang sama:
+- **Antrian hari ini**: papan per dokter, detail kunjungan + resep, tombol Selesaikan (diagnosa).
+- **Pendaftaran kunjungan**: pilih pasien, dokter, keluhan, resep obat. Nomor antrian otomatis; stok obat kurang membatalkan seluruh pendaftaran (rollback).
+- **Data pasien**: cari, tambah, ubah, hapus, lihat riwayat.
+- **Dokter dan obat**: daftar dan tambah; stok rendah ditandai.
+- **Laporan performa**: bandingkan N+1 dan JOIN langsung di browser.
+Endpoint tambahan untuk tampilan: `GET /api/v1/antrian?tanggal=YYYY-MM-DD`. Semua teks dari database di-escape sebelum ditampilkan (cegah XSS). Halaman ini belum memakai login; `POST /api/v1/auth/login` baru berupa bukti hash bcrypt.

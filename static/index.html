@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klinik PjBL</title>
+<style>
+:root{
+  --bg:#EAF0EE; --panel:#fff; --ink:#12302B; --muted:#587069; --line:#D2DDD9;
+  --pine:#0E6B5C; --pine-d:#0A4A40; --pine-soft:#DCEEE9;
+  --amber:#8A5A00; --amber-bg:#FBEFD2; --red:#B3261E; --red-bg:#FBE4E1; --blue:#1F5E8E; --blue-bg:#E0EDF7;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #F2B705;outline-offset:2px}
+.shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+.side{background:var(--pine-d);color:#E6F3EF;padding:22px 16px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:12px;align-items:center;margin:0 6px 26px}
+.brand b{display:block;font:700 19px/1.1 var(--serif)}
+.brand small{color:#9CC7BE;font-size:12.5px}
+.mark{width:34px;height:34px;border-radius:9px;background:#E6F3EF;position:relative;flex:none}
+.mark:before,.mark:after{content:"";position:absolute;background:var(--pine-d);border-radius:2px}
+.mark:before{left:14px;top:7px;width:6px;height:20px}
+.mark:after{left:7px;top:14px;width:20px;height:6px}
+#nav{display:flex;flex-direction:column;gap:2px}
+#nav a{color:#CFE6E0;text-decoration:none;padding:10px 12px;border-radius:8px}
+#nav a:hover{background:#115A4E}
+#nav a[aria-current=page]{background:#E6F3EF;color:var(--pine-d);font-weight:650}
+main{padding:30px clamp(18px,4vw,48px) 60px;max-width:1180px;width:100%}
+.ph{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.ph h1{font:700 30px/1.15 var(--serif);margin:0}
+.ph p{margin:4px 0 0;max-width:62ch}
+h3{margin:0;font:700 18px/1.2 var(--serif)}
+.muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.btn{background:var(--pine);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--pine-d)}
+.btn.ghost{background:transparent;color:var(--pine-d);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--pine-soft)}
+.btn.danger{background:var(--red)}
+.btn[disabled]{opacity:.55;cursor:wait}
+.link{background:none;border:0;color:var(--pine);font-weight:600;cursor:pointer;padding:4px 6px;border-radius:6px}
+.link:hover{background:var(--pine-soft)}
+.link.del{color:var(--red)}
+.alert{background:var(--red-bg);color:var(--red);border-radius:8px;padding:10px 12px;margin:0}
+.chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
+.chip.menunggu{background:var(--amber-bg);color:var(--amber)}
+.chip.selesai{background:var(--blue-bg);color:var(--blue)}
+.chip.rendah{background:var(--red-bg);color:var(--red)}
+/* antrian */
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start}
+.dokter{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.dokter>header{padding:16px 20px 0;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.now{margin:12px 20px 4px;padding:14px 18px;background:var(--pine-soft);border-radius:10px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:18px}
+.now .lbl{grid-column:1/-1;font-size:13px;color:var(--pine-d);font-weight:600}
+.now .num{font:700 64px/1 var(--serif);color:var(--pine-d);font-variant-numeric:tabular-nums}
+.now .who{font-size:18px;font-weight:600}
+.q{list-style:none;margin:8px 0 0;padding:0}
+.q li{display:grid;grid-template-columns:34px 1fr auto;gap:2px 12px;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
+.q .n{font:700 20px var(--serif);color:var(--muted);font-variant-numeric:tabular-nums}
+.q .t{display:flex;flex-direction:column;min-width:0}
+.q small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q .acts{grid-column:2/-1;display:flex;gap:4px}
+.q li.selesai .t b{color:var(--muted);font-weight:500}
+.q .empty{display:block;color:var(--muted)}
+/* tabel */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13.5px;color:var(--muted);font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px}
+.bar .grow{flex:1;min-width:200px}
+/* form */
+.frm{display:flex;flex-direction:column;gap:14px}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14.5px}
+input,select,textarea{border:1px solid #B9C9C4;border-radius:8px;padding:9px 11px;background:#fff;font-weight:400;width:100%}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0}
+legend{font-weight:600;font-size:14.5px;padding:0 6px}
+.row{display:grid;grid-template-columns:1fr 90px auto;gap:8px;margin-bottom:8px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:18px;align-items:start}
+.hasil{text-align:center;color:var(--muted);min-height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px}
+.hasil .num{font:700 96px/1 var(--serif);color:var(--pine-d);font-variant-numeric:tabular-nums}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px;align-items:start}
+.hbar{height:14px;border-radius:7px;background:var(--pine);min-width:2px}
+.hbar.n1{background:#B7791F}
+.cmp{display:grid;grid-template-columns:150px 1fr 90px;gap:8px 12px;align-items:center;margin:14px 0}
+/* dialog */
+dialog{border:0;border-radius:14px;padding:0;width:min(520px,94vw);box-shadow:0 20px 60px rgba(10,40,34,.35);color:var(--ink)}
+dialog.wide{width:min(820px,96vw)}
+dialog::backdrop{background:rgba(10,40,34,.5)}
+.dhead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);margin:0}
+.dhead h2{margin:0;font:700 21px var(--serif)}
+.x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--muted);padding:0 6px}
+.dbody{padding:20px;max-height:75vh;overflow:auto}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0 0 14px}
+dt{color:var(--muted)} dd{margin:0}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:50}
+.toast{background:var(--pine-d);color:#fff;padding:10px 16px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.bad{background:var(--red)}
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .side{position:static;height:auto;padding:12px 12px 8px}
+  .brand{margin-bottom:10px}
+  #nav{flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:6px}
+  #nav a{white-space:nowrap}
+  .two{grid-template-columns:1fr}
+  .boards{grid-template-columns:1fr}
+  .cmp{grid-template-columns:1fr 70px}.cmp .hb{grid-column:1/-1;order:3}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><div><b>Klinik PjBL</b><small>Sistem informasi puskesmas</small></div></div>
+    <nav id="nav" aria-label="Menu utama">
+      <a href="#antrian">Antrian hari ini</a>
+      <a href="#daftar">Pendaftaran kunjungan</a>
+      <a href="#pasien">Data pasien</a>
+      <a href="#farmasi">Dokter dan obat</a>
+      <a href="#laporan">Laporan performa</a>
+    </nav>
+  </aside>
+  <main id="view" tabindex="-1"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+/* semua data dari server/pengguna WAJIB lewat esc() sebelum masuk ke HTML (cegah XSS) */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rp = n => "Rp" + Number(n || 0).toLocaleString("id-ID");
+const pad = n => String(n).padStart(2, "0");
+const errMsg = r => (r && r.error && r.error.message) || "Terjadi kesalahan";
+function usia(iso) {
+  const l = new Date(iso), n = new Date();
+  let u = n.getFullYear() - l.getFullYear();
+  const m = n.getMonth() - l.getMonth();
+  if (m < 0 || (m === 0 && n.getDate() < l.getDate())) u--;
+  return u;
+}
+async function api(method, path, body) {
+  const t0 = performance.now();
+  try {
+    const r = await fetch("/api/v1" + path, {
+      method, headers: body ? {"Content-Type": "application/json"} : {},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const j = r.status === 204 ? null : await r.json().catch(() => null);
+    return {ok: r.ok, status: r.status, data: j && j.data, meta: j && j.meta, error: j && j.error,
+            ms: Math.round(performance.now() - t0)};
+  } catch (e) {
+    return {ok: false, status: 0, error: {code: "JARINGAN", message: "Tidak dapat terhubung ke server"}, ms: 0};
+  }
+}
+function toast(msg, kind = "ok") {
+  const t = document.createElement("div");
+  t.className = "toast " + kind; t.textContent = msg;
+  $("#toasts").append(t); setTimeout(() => t.remove(), 4200);
+}
+const dlg = $("#dlg");
+function openDlg(title, body, wide = false) {
+  dlg.className = wide ? "wide" : "";
+  dlg.innerHTML = `<form method="dialog" class="dhead"><h2>${esc(title)}</h2><button class="x" aria-label="Tutup">&times;</button></form><div class="dbody">${body}</div>`;
+  dlg.showModal();
+  return $(".dbody", dlg);
+}
+const closeDlg = () => dlg.close();
+function konfirmasi(pesan, aksi) {
+  const b = openDlg("Konfirmasi", `<p>${esc(pesan)}</p><div class="actions"><button class="btn ghost" data-x>Batal</button><button class="btn danger" data-ok>Ya, hapus</button></div>`);
+  $("[data-x]", b).onclick = closeDlg;
+  $("[data-ok]", b).onclick = async () => { closeDlg(); await aksi(); };
+}
+function debounce(fn, ms = 300) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+const view = () => $("#view");
+const tampilError = r => { view().innerHTML = `<p class="alert">${esc(errMsg(r))}</p>`; };
+
+/* ================= ANTRIAN ================= */
+async function vAntrian() {
+  const [a, d] = await Promise.all([api("GET", "/antrian"), api("GET", "/dokter")]);
+  if (!a.ok) return tampilError(a);
+  if (!d.ok) return tampilError(d);
+  const per = {};
+  a.data.forEach(r => (per[r.id_dokter] ??= []).push(r));
+  const hari = new Date().toLocaleDateString("id-ID", {weekday: "long", day: "numeric", month: "long", year: "numeric"});
+  const papan = d.data.filter(x => x.aktif).map(dk => {
+    const list = per[dk.id] || [];
+    const now = list.find(r => r.status === "MENUNGGU");
+    const baris = list.map(r => `
+      <li class="${r.status.toLowerCase()}">
+        <span class="n">${pad(r.no_antrian)}</span>
+        <span class="t"><b>${esc(r.pasien)}</b><small>${esc(r.keluhan)}</small></span>
+        <span class="chip ${r.status.toLowerCase()}">${r.status === "MENUNGGU" ? "Menunggu" : "Selesai"}</span>
+        <span class="acts"><button class="link" data-detail="${r.id}">Detail</button>
+        ${r.status === "MENUNGGU" ? `<button class="link" data-selesai="${r.id}" data-nama="${esc(r.pasien)}">Selesaikan</button>` : ""}</span>
+      </li>`).join("") || '<li class="empty">Belum ada kunjungan hari ini.</li>';
+    return `<section class="dokter" aria-label="Antrian ${esc(dk.nama)}">
+      <header><h3>${esc(dk.nama)}</h3><span class="muted">${esc(dk.spesialis)}</span></header>
+      <div class="now"><span class="lbl">Sedang dilayani</span>
+        <span class="num">${now ? pad(now.no_antrian) : "&ndash;"}</span>
+        <span class="who">${now ? esc(now.pasien) : "Tidak ada antrian"}</span></div>
+      <ol class="q">${baris}</ol></section>`;
+  }).join("");
+  view().innerHTML = `<header class="ph"><div><h1>Antrian hari ini</h1><p class="muted">${esc(hari)}, ${a.data.length} kunjungan terdaftar</p></div>
+    <a class="btn" href="#daftar" style="text-decoration:none">Daftarkan kunjungan</a></header>
+    <div class="boards">${papan || '<p class="muted">Belum ada dokter aktif.</p>'}</div>`;
+  view().onclick = async e => {
+    const det = e.target.closest("[data-detail]"), sel = e.target.closest("[data-selesai]");
+    if (det) {
+      const r = await api("GET", "/kunjungan/" + det.dataset.detail);
+      if (!r.ok) return toast(errMsg(r), "bad");
+      const k = r.data;
+      openDlg("Detail kunjungan", `<dl><dt>Pasien</dt><dd>${esc(k.pasien)}</dd><dt>Dokter</dt><dd>${esc(k.dokter)}</dd>
+        <dt>Tanggal</dt><dd>${esc(k.tgl_kunjungan)}</dd><dt>Antrian</dt><dd>${pad(k.no_antrian)}</dd>
+        <dt>Keluhan</dt><dd>${esc(k.keluhan)}</dd><dt>Diagnosa</dt><dd>${esc(k.diagnosa || "Belum diisi")}</dd></dl>
+        <h3>Resep obat</h3>${k.resep.length ? `<ul>${k.resep.map(o => `<li>${esc(o.nama)}: ${esc(o.jumlah)} ${esc(o.satuan)}</li>`).join("")}</ul>` : '<p class="muted">Tanpa resep.</p>'}`);
+    }
+    if (sel) {
+      const b = openDlg("Selesaikan kunjungan", `<form id="f" class="frm"><p>Pasien: <b>${esc(sel.dataset.nama)}</b></p>
+        <label>Diagnosa<textarea name="diagnosa" rows="3" maxlength="255" required></textarea></label>
+        <p class="alert" id="ferr" hidden></p><div class="actions"><button type="button" class="btn ghost" data-x>Batal</button><button class="btn">Simpan</button></div></form>`);
+      $("[data-x]", b).onclick = closeDlg;
+      $("#f", b).onsubmit = async ev => {
+        ev.preventDefault();
+        const r = await api("POST", `/kunjungan/${sel.dataset.selesai}/selesai`, {diagnosa: new FormData(ev.target).get("diagnosa")});
+        if (!r.ok) { const p = $("#ferr", b); p.textContent = errMsg(r); p.hidden = false; return; }
+        closeDlg(); toast("Kunjungan diselesaikan"); vAntrian();
+      };
+    }
+  };
+}
+
+/* ================= PASIEN ================= */
+async function vPasien() {
+  let q = "", page = 1;
+  view().innerHTML = `<header class="ph"><div><h1>Data pasien</h1><p class="muted">Cari berdasarkan nama atau nomor rekam medis.</p></div>
+    <button class="btn" id="baru">Pasien baru</button></header>
+    <div class="card"><div class="bar"><label class="grow">Cari<input id="cari" type="search" placeholder="Nama atau RM-0001"></label></div>
+    <div id="tbl" class="scroll"></div><div class="pager" id="pager"></div></div>`;
+  async function muat() {
+    const r = await api("GET", `/pasien?per_page=10&page=${page}&q=${encodeURIComponent(q)}`);
+    if (!r.ok) { $("#tbl").innerHTML = `<p class="alert">${esc(errMsg(r))}</p>`; return; }
+    $("#tbl").innerHTML = `<table><thead><tr><th>No. RM</th><th>Nama</th><th>Usia</th><th>JK</th><th>No. HP</th><th></th></tr></thead><tbody>
+      ${r.data.map(p => `<tr><td>${esc(p.no_rm)}</td><td>${esc(p.nama)}</td><td>${usia(p.tgl_lahir)} th</td><td>${esc(p.jenis_kelamin)}</td><td>${esc(p.no_hp || "-")}</td>
+      <td><button class="link" data-riwayat="${p.id}" data-nama="${esc(p.nama)}">Riwayat</button><button class="link" data-ubah="${p.id}">Ubah</button><button class="link del" data-hapus="${p.id}" data-nama="${esc(p.nama)}">Hapus</button></td></tr>`).join("")
+      || '<tr><td colspan="6" class="muted">Tidak ada pasien yang cocok.</td></tr>'}</tbody></table>`;
+    const total = r.meta.total, maks = Math.max(1, Math.ceil(total / 10));
+    $("#pager").innerHTML = `<span class="muted">${total} pasien, halaman ${page} dari ${maks}</span>
+      <button class="btn ghost" id="prev" ${page <= 1 ? "disabled" : ""}>Sebelumnya</button><button class="btn ghost" id="next" ${page >= maks ? "disabled" : ""}>Berikutnya</button>`;
+    $("#prev").onclick = () => { page--; muat(); }; $("#next").onclick = () => { page++; muat(); };
+  }
+  $("#cari").oninput = debounce(e => { q = e.target.value.trim(); page = 1; muat(); });
+  $("#baru").onclick = () => formPasien(null, muat);
+  view().onclick = async e => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.riwayat) {
+      const r = await api("GET", `/pasien/${t.dataset.riwayat}/riwayat`);
+      if (!r.ok) return toast(errMsg(r), "bad");
+      openDlg("Riwayat: " + t.dataset.nama, r.data.length ? `<div class="scroll"><table><thead><tr><th>Tanggal</th><th>Antrian</th><th>Dokter</th><th>Keluhan</th><th>Diagnosa</th><th>Status</th></tr></thead><tbody>
+        ${r.data.map(k => `<tr><td>${esc(k.tgl_kunjungan)}</td><td>${pad(k.no_antrian)}</td><td>${esc(k.dokter)}</td><td>${esc(k.keluhan)}</td><td>${esc(k.diagnosa || "-")}</td><td><span class="chip ${k.status.toLowerCase()}">${k.status === "MENUNGGU" ? "Menunggu" : "Selesai"}</span></td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">Belum ada kunjungan.</p>', true);
+    }
+    if (t.dataset.ubah) {
+      const r = await api("GET", "/pasien/" + t.dataset.ubah);
+      if (r.ok) formPasien(r.data, muat); else toast(errMsg(r), "bad");
+    }
+    if (t.dataset.hapus) konfirmasi(`Hapus pasien ${t.dataset.nama}? Pasien yang sudah punya riwayat kunjungan tidak dapat dihapus.`, async () => {
+      const r = await api("DELETE", "/pasien/" + t.dataset.hapus);
+      if (r.ok) { toast("Pasien dihapus"); muat(); } else toast(errMsg(r), "bad");
+    });
+  };
+  muat();
+}
+function formPasien(p, selesai) {
+  const b = openDlg(p ? "Ubah pasien" : "Pasien baru", `<form id="f" class="frm">
+    ${p ? `<p class="muted">No. RM: <b>${esc(p.no_rm)}</b></p>` : `<label>No. rekam medis<input name="no_rm" maxlength="20" placeholder="RM-0004" required></label>`}
+    <label>Nama lengkap<input name="nama" maxlength="100" required value="${esc(p && p.nama)}"></label>
+    <label>Tanggal lahir<input name="tgl_lahir" type="date" required value="${esc(p && p.tgl_lahir)}"></label>
+    <label>Jenis kelamin<select name="jenis_kelamin"><option value="L" ${p && p.jenis_kelamin === "L" ? "selected" : ""}>Laki-laki</option><option value="P" ${p && p.jenis_kelamin === "P" ? "selected" : ""}>Perempuan</option></select></label>
+    <label>No. HP<input name="no_hp" maxlength="20" value="${esc(p && p.no_hp)}"></label>
+    <label>Alamat<input name="alamat" maxlength="200" value="${esc(p && p.alamat)}"></label>
+    <p class="alert" id="ferr" hidden></p>
+    <div class="actions"><button type="button" class="btn ghost" data-x>Batal</button><button class="btn">Simpan</button></div></form>`);
+  $("[data-x]", b).onclick = closeDlg;
+  $("#f", b).onsubmit = async ev => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(ev.target));
+    d.no_hp = d.no_hp || null; d.alamat = d.alamat || null;
+    const r = p ? await api("PUT", "/pasien/" + p.id, d) : await api("POST", "/pasien", d);
+    if (!r.ok) { const e = $("#ferr", b); e.textContent = errMsg(r); e.hidden = false; return; }
+    closeDlg(); toast(p ? "Data pasien diperbarui" : "Pasien ditambahkan"); selesai();
+  };
+}
+
+/* ================= PENDAFTARAN KUNJUNGAN ================= */
+async function vDaftar() {
+  const [dk, ob] = await Promise.all([api("GET", "/dokter"), api("GET", "/obat?per_page=100")]);
+  if (!dk.ok) return tampilError(dk);
+  if (!ob.ok) return tampilError(ob);
+  const dokter = dk.data.filter(x => x.aktif);
+  let obat = ob.data;
+  const peta = new Map();
+  view().innerHTML = `<header class="ph"><div><h1>Pendaftaran kunjungan</h1>
+    <p class="muted">Nomor antrian dibuat otomatis per dokter per hari. Stok obat berkurang saat resep disimpan. Bila salah satu obat kurang, seluruh pendaftaran dibatalkan.</p></div></header>
+    <div class="two"><form id="f" class="card frm">
+      <label>Pasien<input id="pas" list="pl" autocomplete="off" placeholder="Ketik nama atau nomor RM" required><datalist id="pl"></datalist></label>
+      <label>Dokter<select id="dok" required>${dokter.map(x => `<option value="${x.id}">${esc(x.nama)} (${esc(x.spesialis)})</option>`).join("")}</select></label>
+      <label>Keluhan<textarea id="kel" rows="3" maxlength="255" required></textarea></label>
+      <fieldset><legend>Resep obat (boleh kosong)</legend><div id="rows"></div><button type="button" class="btn ghost" id="add">Tambah obat</button></fieldset>
+      <p class="alert" id="err" hidden></p>
+      <button class="btn" id="kirim">Daftarkan</button></form>
+      <aside class="card hasil" id="hasil" aria-live="polite"><span>Nomor antrian akan tampil di sini.</span></aside></div>`;
+  const opsiObat = () => obat.map(o => `<option value="${o.id}" ${o.stok <= 0 ? "disabled" : ""}>${esc(o.nama)} (stok ${o.stok})</option>`).join("");
+  function tambahBaris() {
+    const d = document.createElement("div"); d.className = "row";
+    d.innerHTML = `<select aria-label="Obat">${opsiObat()}</select><input type="number" min="1" value="1" aria-label="Jumlah"><button type="button" class="link del" aria-label="Hapus baris">Hapus</button>`;
+    $("button", d).onclick = () => d.remove(); $("#rows").append(d);
+  }
+  const muatPasien = async q => {
+    const r = await api("GET", `/pasien?per_page=20&q=${encodeURIComponent(q)}`);
+    if (!r.ok) return;
+    r.data.forEach(p => peta.set(`${p.nama} (${p.no_rm})`, p.id));  // peta bertambah, tidak dikosongkan
+    $("#pl").innerHTML = r.data.map(p => `<option value="${esc(p.nama)} (${esc(p.no_rm)})"></option>`).join("");
+  };
+  muatPasien("");
+  $("#pas").oninput = debounce(e => { const v = e.target.value.trim(); if (!peta.has(v)) muatPasien(v); }, 250);
+  $("#add").onclick = tambahBaris;
+  $("#f").onsubmit = async ev => {
+    ev.preventDefault();
+    const err = $("#err"); err.hidden = true;
+    const idPasien = peta.get($("#pas").value);
+    if (!idPasien) { err.textContent = "Pilih pasien dari daftar yang muncul."; err.hidden = false; return; }
+    const resep = $$("#rows .row").map(r => ({id_obat: Number($("select", r).value), jumlah: Number($("input", r).value)}));
+    $("#kirim").disabled = true;
+    const r = await api("POST", "/kunjungan", {id_pasien: idPasien, id_dokter: Number($("#dok").value), keluhan: $("#kel").value.trim(), resep});
+    $("#kirim").disabled = false;
+    if (!r.ok) {
+      err.textContent = r.error && r.error.code === "STOK_OBAT_HABIS" ? "Stok obat tidak mencukupi. Pendaftaran dibatalkan dan tidak ada data yang tersimpan." : errMsg(r);
+      err.hidden = false; return;
+    }
+    const nm = dokter.find(x => x.id === Number($("#dok").value));
+    $("#hasil").innerHTML = `<span>Nomor antrian</span><span class="num">${pad(r.data.no_antrian)}</span><b>${esc(nm ? nm.nama : "")}</b><span>${esc(r.data.tgl_kunjungan)}</span><a class="link" href="#antrian">Lihat antrian</a>`;
+    toast("Kunjungan terdaftar");
+    $("#pas").value = ""; $("#kel").value = ""; $("#rows").innerHTML = "";
+    const baru = await api("GET", "/obat?per_page=100"); if (baru.ok) obat = baru.data;
+  };
+}
+
+/* ================= DOKTER & OBAT ================= */
+async function vFarmasi() {
+  const [dk, ob] = await Promise.all([api("GET", "/dokter"), api("GET", "/obat?per_page=100")]);
+  if (!dk.ok) return tampilError(dk);
+  if (!ob.ok) return tampilError(ob);
+  view().innerHTML = `<header class="ph"><div><h1>Dokter dan obat</h1><p class="muted">Stok di bawah 10 ditandai.</p></div></header>
+    <div class="grid2">
+    <section class="card"><div class="bar"><h3 class="grow">Dokter</h3><button class="btn" id="bd">Tambah dokter</button></div>
+      <div class="scroll"><table><thead><tr><th>Nama</th><th>Spesialis</th></tr></thead><tbody>${dk.data.map(d => `<tr><td>${esc(d.nama)}</td><td>${esc(d.spesialis)}</td></tr>`).join("")}</tbody></table></div></section>
+    <section class="card"><div class="bar"><h3 class="grow">Obat</h3><button class="btn" id="bo">Tambah obat</button></div>
+      <div class="scroll"><table><thead><tr><th>Nama</th><th class="r">Stok</th><th class="r">Harga</th></tr></thead><tbody>${ob.data.map(o => `<tr><td>${esc(o.nama)}</td><td class="r">${o.stok} ${esc(o.satuan)} ${o.stok < 10 ? '<span class="chip rendah">Rendah</span>' : ""}</td><td class="r">${rp(o.harga)}</td></tr>`).join("")}</tbody></table></div></section></div>`;
+  $("#bd").onclick = () => formSederhana("Tambah dokter", "/dokter",
+    `<label>Nama<input name="nama" maxlength="100" required></label><label>Spesialis<input name="spesialis" maxlength="80" required></label>`, vFarmasi);
+  $("#bo").onclick = () => formSederhana("Tambah obat", "/obat",
+    `<label>Nama<input name="nama" maxlength="100" required></label><label>Satuan<input name="satuan" maxlength="20" placeholder="tablet" required></label>
+     <label>Stok<input name="stok" type="number" min="0" required></label><label>Harga (Rp)<input name="harga" type="number" min="0" required></label>`, vFarmasi);
+}
+function formSederhana(judul, path, isi, selesai) {
+  const b = openDlg(judul, `<form id="f" class="frm">${isi}<p class="alert" id="ferr" hidden></p><div class="actions"><button type="button" class="btn ghost" data-x>Batal</button><button class="btn">Simpan</button></div></form>`);
+  $("[data-x]", b).onclick = closeDlg;
+  $("#f", b).onsubmit = async ev => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(ev.target));
+    for (const k of ["stok", "harga"]) if (k in d) d[k] = Number(d[k]);
+    const r = await api("POST", path, d);
+    if (!r.ok) { const e = $("#ferr", b); e.textContent = errMsg(r); e.hidden = false; return; }
+    closeDlg(); toast("Data disimpan"); selesai();
+  };
+}
+
+/* ================= LAPORAN PERFORMA ================= */
+async function vLaporan() {
+  view().innerHTML = `<header class="ph"><div><h1>Laporan performa</h1>
+    <p class="muted">Jumlah kunjungan per pasien, dihitung dua cara. Pola N+1 menjalankan satu query per pasien; JOIN cukup satu query. Waktu diukur di browser ini (termasuk jaringan lokal). Untuk bukti laporan resmi gunakan bench/benchmark.py.</p></div></header>
+    <div class="card"><div class="bar"><label>Pasien per halaman<select id="pp"><option>20</option><option>50</option><option selected>100</option></select></label>
+    <button class="btn" id="go">Bandingkan (3 kali tiap cara)</button></div><div id="out" aria-live="polite"></div></div>`;
+  $("#go").onclick = async () => {
+    const pp = $("#pp").value, out = $("#out"), tombol = $("#go");
+    tombol.disabled = true; out.innerHTML = '<p class="muted">Mengukur…</p>';
+    const ukur = async mode => {
+      const waktu = []; let data = [];
+      for (let i = 0; i < 3; i++) {
+        const r = await api("GET", `/laporan/jumlah-kunjungan?per_page=${pp}${mode === "n1" ? "&mode=n1" : ""}`);
+        if (!r.ok) return {gagal: errMsg(r)};
+        waktu.push(r.ms); data = r.data;
+      }
+      return {rata: Math.round(waktu.reduce((a, b) => a + b, 0) / waktu.length), data};
+    };
+    const n1 = await ukur("n1"), jn = await ukur("join");
+    tombol.disabled = false;
+    if (n1.gagal || jn.gagal) { out.innerHTML = `<p class="alert">${esc(n1.gagal || jn.gagal)}</p>`; return; }
+    const maks = Math.max(n1.rata, jn.rata, 1);
+    out.innerHTML = `<div class="cmp"><span>N+1 (${Number(pp) + 1} query)</span><div class="hb"><div class="hbar n1" style="width:${Math.max(1, n1.rata / maks * 100)}%"></div></div><b class="r">${n1.rata} ms</b>
+      <span>JOIN (1 query)</span><div class="hb"><div class="hbar" style="width:${Math.max(1, jn.rata / maks * 100)}%"></div></div><b class="r">${jn.rata} ms</b></div>
+      <p>${jn.rata < n1.rata ? `JOIN lebih cepat sekitar ${(n1.rata / Math.max(jn.rata, 1)).toFixed(1)} kali.` : "Selisihnya kecil pada ukuran data ini; isi data besar dengan sql/seed_besar.py untuk melihat perbedaannya."}</p>
+      <div class="scroll"><table><thead><tr><th>Pasien</th><th class="r">Jumlah kunjungan</th></tr></thead><tbody>${jn.data.slice(0, 15).map(p => `<tr><td>${esc(p.nama)}</td><td class="r">${p.jumlah_kunjungan}</td></tr>`).join("")}</tbody></table></div>`;
+  };
+}
+
+/* ================= ROUTER ================= */
+const halaman = {antrian: vAntrian, daftar: vDaftar, pasien: vPasien, farmasi: vFarmasi, laporan: vLaporan};
+async function route() {
+  const k = (location.hash || "#antrian").slice(1);
+  const v = halaman[k] || vAntrian;
+  $$("#nav a").forEach(a => a.setAttribute("aria-current", a.hash === "#" + (halaman[k] ? k : "antrian") ? "page" : "false"));
+  view().onclick = null;
+  view().innerHTML = '<p class="muted">Memuat…</p>';
+  try { await v(); } catch (e) { console.error(e); view().innerHTML = '<p class="alert">Terjadi kesalahan saat menampilkan halaman.</p>'; }
+}
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

@@ -24,6 +24,8 @@ paths:
     get: {summary: Detail kunjungan + resep, responses: {"200": {description: OK}, "404": {description: Tidak ada}}}
   /api/v1/kunjungan/{id}/selesai:
     post: {summary: Selesaikan kunjungan + diagnosa, responses: {"200": {description: OK}, "409": {description: Sudah selesai}}}
+  /api/v1/antrian:
+    get: {summary: "Antrian kunjungan per hari (tanggal=YYYY-MM-DD, bawaan hari ini)", responses: {"200": {description: OK}, "400": {description: Tanggal tidak valid}}}
   /api/v1/laporan/jumlah-kunjungan:
     get: {summary: "Jumlah kunjungan per pasien (mode=n1 untuk versi lambat)", responses: {"200": {description: OK}}}
   /api/v1/auth/login:

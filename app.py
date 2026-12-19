@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 import bcrypt
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from mysql.connector import errors as dberr
 
 import db
@@ -272,6 +272,27 @@ def detail_kunjungan(id):
     k["resep"] = db.query("SELECT o.nama, r.jumlah, o.satuan FROM resep r JOIN obat o ON o.id=r.id_obat "
                           "WHERE r.id_kunjungan=%s", (id,))
     return ok(k)
+
+
+# ---------- 3b. ANTRIAN HARIAN (dipakai tampilan web) ----------
+@app.get("/api/v1/antrian")
+def antrian_harian():
+    q = request.args.get("tanggal")
+    try:
+        tgl = date.fromisoformat(q) if q else date.today()
+    except ValueError:
+        raise ApiError("PARAMETER_TIDAK_VALID", "tanggal harus berformat YYYY-MM-DD", 400)
+    rows = db.query("SELECT k.id, k.no_antrian, k.id_dokter, d.nama AS dokter, p.nama AS pasien, p.no_rm, "
+                    "k.keluhan, k.status FROM kunjungan k JOIN pasien p ON p.id = k.id_pasien "
+                    "JOIN dokter d ON d.id = k.id_dokter WHERE k.tgl_kunjungan=%s "
+                    "ORDER BY k.id_dokter, k.no_antrian", (tgl,))
+    return ok(rows, meta={"tanggal": tgl.isoformat(), "total": len(rows)})
+
+
+# ---------- TAMPILAN WEB ----------
+@app.get("/")
+def beranda():
+    return send_from_directory(app.static_folder, "index.html")
 
 
 # ---------- 4. LAPORAN (bahan uji performa: N+1 vs JOIN) ----------

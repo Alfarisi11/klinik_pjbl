@@ -122,3 +122,15 @@ def test_tanggal_iso8601(c):
 
 def test_meta_paginasi(c):
     assert {"page", "per_page", "total"} <= set(c.get("/api/v1/pasien?per_page=2").get_json()["meta"])
+
+# ---------- tampilan web ----------
+def test_halaman_web_dilayani(c):
+    r = c.get("/")
+    assert r.status_code == 200 and b"Klinik PjBL" in r.data
+
+def test_antrian_harian(c):
+    p = pasien_baru(c)
+    c.post("/api/v1/kunjungan", json={"id_pasien": p, "id_dokter": 1, "keluhan": "Uji antrian"})
+    r = c.get("/api/v1/antrian")
+    assert r.status_code == 200 and r.get_json()["meta"]["total"] >= 1
+    assert c.get("/api/v1/antrian?tanggal=bukan-tanggal").status_code == 400
