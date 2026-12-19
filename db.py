@@ -19,7 +19,7 @@ def pool():
             _pool = pooling.MySQLConnectionPool(
                 pool_name="app", pool_size=int(os.getenv("DB_POOL_SIZE", "10")),
                 host=os.getenv("DB_HOST", "localhost"),
-                port=int(os.getenv("DB_PORT", "3306")),
+                port=int(os.getenv("DB_PORT", "3305")),
                 user=os.getenv("DB_USER"), password=os.getenv("DB_PASSWORD"),
                 database=os.getenv("DB_NAME"), charset="utf8mb4",
                 collation="utf8mb4_unicode_ci",
