@@ -36,3 +36,8 @@ Endpoint tambahan untuk tampilan: `GET /api/v1/antrian?tanggal=YYYY-MM-DD`. Semu
 
 ## Keamanan dan interoperabilitas
 Ekspor/impor (`/api/v1/ekspor/...`, `/api/v1/impor/pasien`) memakai login petugas. Cek TLS: `python sql/cek_tls.py`. Uji backup dan restore: `python sql/backup_restore.py`. Detail: `docs/bagian3_keamanan_interop.md`.
+## Uji performa
+1. Backup dulu (`python sql/backup_restore.py`), lalu isi data sekali saja: `python sql/seed_besar.py 200000`.
+2. Jalankan `python app.py` di satu terminal.
+3. Di terminal lain: `python bench/benchmark.py`. Hasil tertulis di `docs/hasil_performa.md`.
+4. Gabungkan laporan: `python docs/gabung_laporan.py`.
