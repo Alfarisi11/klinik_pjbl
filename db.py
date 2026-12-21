@@ -12,6 +12,11 @@ load_dotenv()  # kredensial dari .env, bukan dari kode
 _pool = None
 _lock = threading.Lock()
 
+def opsi_tls():
+    """Bila DB_SSL_CA diisi, koneksi wajib TLS dan sertifikat server diverifikasi."""
+    ca = os.getenv("DB_SSL_CA")
+    return {"ssl_ca": ca, "ssl_verify_cert": True} if ca else {}
+
 def pool():
     global _pool
     with _lock:  # cegah banyak thread membuat pool ganda saat request pertama
@@ -23,6 +28,7 @@ def pool():
                 user=os.getenv("DB_USER"), password=os.getenv("DB_PASSWORD"),
                 database=os.getenv("DB_NAME"), charset="utf8mb4",
                 collation="utf8mb4_unicode_ci",
+                **opsi_tls(),
             )
     return _pool
 

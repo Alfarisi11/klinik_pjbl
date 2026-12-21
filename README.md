@@ -33,3 +33,6 @@ Setelah `python app.py`, buka **http://127.0.0.1:5000/** di browser. Halaman web
 - **Dokter dan obat**: daftar dan tambah; stok rendah ditandai.
 - **Laporan performa**: bandingkan N+1 dan JOIN langsung di browser.
 Endpoint tambahan untuk tampilan: `GET /api/v1/antrian?tanggal=YYYY-MM-DD`. Semua teks dari database di-escape sebelum ditampilkan (cegah XSS). Halaman ini belum memakai login; `POST /api/v1/auth/login` baru berupa bukti hash bcrypt.
+
+## Keamanan dan interoperabilitas
+Ekspor/impor (`/api/v1/ekspor/...`, `/api/v1/impor/pasien`) memakai login petugas. Cek TLS: `python sql/cek_tls.py`. Uji backup dan restore: `python sql/backup_restore.py`. Detail: `docs/bagian3_keamanan_interop.md`.

@@ -6,3 +6,5 @@ __pycache__/
 bench/hasil_*.json
 .postman/
 postman/
+backup/
+*.pem

@@ -1,16 +1,30 @@
 """API Klinik / Puskesmas (Flask + MySQL). Semua endpoint di bawah /api/v1."""
-import os
+import csv
+import io
 from datetime import date, datetime
 from decimal import Decimal
+from functools import wraps
 
 import bcrypt
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, g, jsonify, request, send_from_directory
 from mysql.connector import errors as dberr
+from werkzeug.exceptions import HTTPException
 
 import db
 
 app = Flask(__name__)
 app.json.ensure_ascii = False  # teks Indonesia & karakter khusus tampil apa adanya
+app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024  # batasi ukuran body (termasuk impor CSV): 1 MB
+INT_MAKS = 2_147_483_647  # batas kolom INT MySQL
+
+
+@app.after_request
+def _header_keamanan(r):
+    r.headers["X-Content-Type-Options"] = "nosniff"
+    r.headers["X-Frame-Options"] = "DENY"
+    if request.path.startswith("/api/"):
+        r.headers["Cache-Control"] = "no-store"  # data pasien jangan disimpan cache
+    return r
 
 
 # ---------- kontrak respons yang seragam ----------
@@ -53,8 +67,18 @@ def _404(e):
 def _405(e):
     return err("METODE_TIDAK_DIIZINKAN", "Metode HTTP tidak diizinkan", 405)
 
+@app.errorhandler(dberr.DataError)
+def _data_error(e):
+    return err("INPUT_TIDAK_VALID", "Nilai terlalu panjang atau di luar rentang", 400)
+
+@app.errorhandler(413)
+def _413(e):
+    return err("BODY_TERLALU_BESAR", "Body maksimal 1 MB", 413)
+
 @app.errorhandler(Exception)
 def _500(e):  # jangan bocorkan detail internal ke client
+    if isinstance(e, HTTPException):
+        return err("PERMINTAAN_TIDAK_VALID", "Permintaan tidak valid", e.code)
     app.logger.exception(e)
     return err("GALAT_SERVER", "Terjadi kesalahan pada server", 500)
 
@@ -74,7 +98,17 @@ def need(d, field, tipe=str, maks=None):
         raise ApiError("INPUT_TIDAK_VALID", f"Field '{field}' bertipe salah", 400)
     if maks and tipe is str and len(v) > maks:
         raise ApiError("INPUT_TIDAK_VALID", f"Field '{field}' maksimal {maks} karakter", 400)
+    if tipe is int and not -INT_MAKS <= v <= INT_MAKS:
+        raise ApiError("INPUT_TIDAK_VALID", f"Field '{field}' di luar rentang", 400)
     return v.strip() if tipe is str else v
+
+def opsional(d, field, maks):
+    v = d.get(field)
+    if v is None:
+        return None
+    if not isinstance(v, str) or len(v) > maks:
+        raise ApiError("INPUT_TIDAK_VALID", f"Field '{field}' harus teks maksimal {maks} karakter", 400)
+    return v.strip() or None
 
 def need_tanggal(d, field):
     v = need(d, field, str)
@@ -85,7 +119,7 @@ def need_tanggal(d, field):
 
 def paging():
     try:
-        page = max(int(request.args.get("page", 1)), 1)
+        page = min(max(int(request.args.get("page", 1)), 1), 1_000_000)
         per = min(max(int(request.args.get("per_page", 20)), 1), 100)
     except ValueError:
         raise ApiError("PARAMETER_TIDAK_VALID", "page/per_page harus angka", 400)
@@ -119,7 +153,8 @@ def _data_pasien(d):
     jk = need(d, "jenis_kelamin", str)
     if jk not in ("L", "P"):
         raise ApiError("INPUT_TIDAK_VALID", "jenis_kelamin harus 'L' atau 'P'", 400)
-    return (need(d, "nama", str, 100), need_tanggal(d, "tgl_lahir"), jk, d.get("no_hp"), d.get("alamat"))
+    return (need(d, "nama", str, 100), need_tanggal(d, "tgl_lahir"), jk,
+            opsional(d, "no_hp", 20), opsional(d, "alamat", 200))
 
 @app.post("/api/v1/pasien")
 def tambah_pasien():
@@ -322,12 +357,99 @@ def laporan_jumlah_kunjungan():
 
 
 # ---------- 5. AUTH: bukti hash bcrypt ----------
+def cek_sandi(pw, hash_):
+    b = pw.encode()
+    return len(b) <= 72 and bcrypt.checkpw(b, hash_.encode())  # bcrypt hanya menerima 72 byte
+
+def wajib_petugas(fn):
+    """HTTP Basic Auth. Tanpa TLS, hanya aman untuk akses dari localhost."""
+    @wraps(fn)
+    def inner(*a, **kw):
+        au = request.authorization
+        if au and au.username and au.password:
+            r = db.query("SELECT id, password_hash FROM petugas WHERE username=%s", (au.username,), one=True)
+            if r and cek_sandi(au.password, r["password_hash"]):
+                g.petugas = r["id"]
+                return fn(*a, **kw)
+            audit("AKSES_DITOLAK", f"ip={request.remote_addr} path={request.path}"[:255])
+        resp, status = err("BUTUH_LOGIN", "Endpoint ini memerlukan login petugas", 401)
+        resp.headers["WWW-Authenticate"] = 'Basic realm="klinik"'
+        return resp, status
+    return inner
+
+
+# ---------- 6. INTEROPERABILITAS: ekspor & impor ----------
+EKSPOR = {
+    "pasien": "SELECT no_rm, nama, tgl_lahir, jenis_kelamin, no_hp, alamat FROM pasien ORDER BY id",
+    "kunjungan": "SELECT k.id, p.no_rm, d.nama AS dokter, k.tgl_kunjungan, k.no_antrian, k.keluhan, "
+                 "k.diagnosa, k.status FROM kunjungan k JOIN pasien p ON p.id=k.id_pasien "
+                 "JOIN dokter d ON d.id=k.id_dokter ORDER BY k.id",
+}
+AWALAN_RUMUS = ("=", "+", "-", "@", "\t", "\r")
+
+def aman_csv(v):  # cegah CSV/formula injection saat dibuka di Excel
+    if v is None:
+        return ""
+    v = str(_clean(v))
+    return "'" + v if v.startswith(AWALAN_RUMUS) else v
+
+@app.get("/api/v1/ekspor/<jenis>")
+@wajib_petugas
+def ekspor(jenis):
+    if jenis not in EKSPOR:
+        raise ApiError("JENIS_TIDAK_ADA", "Jenis ekspor: pasien atau kunjungan", 404)
+    fmt = request.args.get("format", "json")
+    if fmt not in ("json", "csv"):
+        raise ApiError("PARAMETER_TIDAK_VALID", "format harus json atau csv", 400)
+    rows = db.query(EKSPOR[jenis])
+    audit("EKSPOR", f"petugas={g.petugas} jenis={jenis} format={fmt} baris={len(rows)}")
+    if fmt == "json":
+        return ok(rows, meta={"total": len(rows)})
+    out = io.StringIO()
+    w = csv.writer(out)
+    kolom = list(rows[0]) if rows else []
+    if kolom:
+        w.writerow(kolom)
+    w.writerows([aman_csv(r[k]) for k in kolom] for r in rows)
+    return Response(out.getvalue().encode("utf-8-sig"), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename={jenis}.csv"})
+
+@app.post("/api/v1/impor/pasien")
+@wajib_petugas
+def impor_pasien():
+    try:
+        teks = request.get_data().decode("utf-8-sig")
+        rows = list(csv.DictReader(io.StringIO(teks)))
+    except (UnicodeDecodeError, csv.Error):
+        raise ApiError("CSV_TIDAK_VALID", "Berkas harus CSV ber-encoding UTF-8", 400)
+    if not rows:
+        raise ApiError("CSV_TIDAK_VALID", "CSV kosong", 400)
+    data = []
+    for i, r in enumerate(rows, start=2):  # baris 1 = judul kolom
+        try:
+            r = {k: (v or None) for k, v in r.items() if k}
+            data.append((need(r, "no_rm", str, 20), *_data_pasien(r)))
+        except ApiError as e:
+            raise ApiError(e.code, f"Baris {i}: {e.message}", e.status)
+    try:
+        with db.transaction() as cur:  # semua baris masuk, atau tidak sama sekali
+            cur.executemany("INSERT INTO pasien (no_rm, nama, tgl_lahir, jenis_kelamin, no_hp, alamat) "
+                            "VALUES (%s,%s,%s,%s,%s,%s)", data)
+            cur.execute("INSERT INTO log_audit (aksi, detail) VALUES (%s,%s)",
+                        ("IMPOR_PASIEN", f"petugas={g.petugas} baris={len(data)}"))
+    except dberr.IntegrityError:
+        raise ApiError("NO_RM_SUDAH_ADA", "Ada no_rm ganda; tidak ada baris yang diimpor", 409)
+    return ok({"jumlah": len(data)}, 201)
+
+
+# ---------- 5b. LOGIN ----------
 @app.post("/api/v1/auth/login")
 def login():
     d = body()
     u, pw = need(d, "username", str, 50), need(d, "password", str, 200)
     r = db.query("SELECT id, password_hash FROM petugas WHERE username = %s", (u,), one=True)
-    if not r or not bcrypt.checkpw(pw.encode(), r["password_hash"].encode()):
+    if not r or not cek_sandi(pw, r["password_hash"]):
+        audit("LOGIN_GAGAL", f"ip={request.remote_addr}")
         raise ApiError("LOGIN_GAGAL", "Username atau kata sandi salah", 401)
     audit("LOGIN", f"petugas={r['id']}")
     return ok({"id": r["id"], "username": u})

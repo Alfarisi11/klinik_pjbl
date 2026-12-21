@@ -32,3 +32,10 @@ paths:
     get: {summary: "Jumlah kunjungan per pasien (mode=n1 untuk versi lambat)", responses: {"200": {description: OK}}}
   /api/v1/auth/login:
     post: {summary: Login petugas (bcrypt), responses: {"200": {description: OK}, "401": {description: Gagal}}}
+  /api/v1/ekspor/{jenis}:
+    get: {summary: "Ekspor pasien atau kunjungan (format=json|csv)", security: [{basic: []}], responses: {"200": {description: OK}, "401": {description: Butuh login}, "404": {description: Jenis tidak ada}}}
+  /api/v1/impor/pasien:
+    post: {summary: "Impor pasien dari CSV (body text/csv, semua atau tidak sama sekali)", security: [{basic: []}], responses: {"201": {description: Diimpor}, "400": {description: CSV tidak valid}, "401": {description: Butuh login}, "409": {description: No RM ganda}}}
+components:
+  securitySchemes:
+    basic: {type: http, scheme: basic}
