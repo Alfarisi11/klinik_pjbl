@@ -22,17 +22,7 @@ def obat_baru(c, stok):
     return r.get_json()["data"]["id"]
 
 def stok(c, id_obat):
-    rows = c.get("/api/v1/obat?per_page=100&page=1").get_json()
-    # cari lewat semua halaman bila perlu
-    total, page = rows["meta"]["total"], 1
-    while True:
-        for o in rows["data"]:
-            if o["id"] == id_obat:
-                return o["stok"]
-        if page * 100 >= total:
-            return None
-        page += 1
-        rows = c.get(f"/api/v1/obat?per_page=100&page={page}").get_json()
+    return c.get(f"/api/v1/obat/{id_obat}").get_json()["data"]["stok"]
 
 # ---------- fungsional ----------
 def test_crud_pasien(c):
@@ -134,3 +124,8 @@ def test_antrian_harian(c):
     r = c.get("/api/v1/antrian")
     assert r.status_code == 200 and r.get_json()["meta"]["total"] >= 1
     assert c.get("/api/v1/antrian?tanggal=bukan-tanggal").status_code == 400
+
+def test_detail_obat(c):
+    o = obat_baru(c, 4)
+    assert c.get(f"/api/v1/obat/{o}").get_json()["data"]["stok"] == 4
+    assert c.get("/api/v1/obat/99999999").status_code == 404

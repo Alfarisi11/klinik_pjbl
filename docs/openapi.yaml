@@ -17,6 +17,8 @@ paths:
   /api/v1/obat:
     get: {summary: Daftar obat, responses: {"200": {description: OK}}}
     post: {summary: Tambah obat, responses: {"201": {description: Dibuat}}}
+  /api/v1/obat/{id}:
+    get: {summary: Detail obat (stok terkini), responses: {"200": {description: OK}, "404": {description: Tidak ada}}}
   /api/v1/kunjungan:
     get: {summary: Daftar kunjungan, responses: {"200": {description: OK}}}
     post: {summary: "Daftar kunjungan + resep obat (TRANSAKSI)", responses: {"201": {description: Dibuat}, "409": {description: STOK_OBAT_HABIS (rollback)}}}

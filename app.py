@@ -185,6 +185,13 @@ def list_obat():
     total = db.query("SELECT COUNT(*) AS n FROM obat", one=True)["n"]
     return ok(rows, meta={"page": page, "per_page": per, "total": total})
 
+@app.get("/api/v1/obat/<int:id>")
+def detail_obat(id):
+    r = db.query("SELECT id, nama, satuan, stok, harga FROM obat WHERE id=%s", (id,), one=True)
+    if not r:
+        raise ApiError("OBAT_TIDAK_ADA", "Obat tidak ditemukan", 404)
+    return ok(r)
+
 @app.post("/api/v1/obat")
 def tambah_obat():
     d = body()
